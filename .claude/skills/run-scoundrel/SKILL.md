@@ -164,23 +164,23 @@ Client pixels, origin **top-left**, window 1280x720 — so these hold only after
 
 | Screen | Target | x, y |
 |---|---|---|
-| Title (pixel) | New game / How to play / The ledger / Trophies | 731,349 / 731,405 / 731,461 / 731,517 |
-| Title (pixel) | First-run prompt: Play tutorial / Maybe later (shown while `~/.scoundrel/tutorial.seen` is absent; answering it creates the file) | 640,381 / 640,437 |
-| Title (pixel) | MUSIC / SOUND plates (cycle on release) | 661,568 / 800,568 |
-| Mode picker (pixel) | Standard / Relentless / Frail | 638,159 / 638,262 / 638,365 |
-| Mode picker (pixel) | `ESC · BACK` in the header band | 1174,45 |
+| Title | New game / How to play / The ledger / Trophies | 731,349 / 731,405 / 731,461 / 731,517 |
+| Title | First-run prompt: Play tutorial / Maybe later (shown while `~/.scoundrel/tutorial.seen` is absent; answering it creates the file) | 640,381 / 640,437 |
+| Title | MUSIC / SOUND plates (cycle on release) | 661,568 / 800,568 |
+| Mode picker | Standard / Relentless / Frail | 638,159 / 638,262 / 638,365 |
+| Mode picker | `ESC · BACK` in the header band | 1174,45 |
 | Game board | Avoid button | 1198,46 |
 | Game board | ESC's abandon question: Keep playing / Abandon run | 506,419 / 774,419 |
 | The ledger | ERASE ALL PROGRESS plate (opens the same dialog: Keep it / Erase everything at 506,419 / 774,419 — never click the second) | 1123,665 |
 | Game board | card centres, y = 342 | see formula below |
 | End panel | New game / Main menu / Trophies / The ledger, one row | 444 / 573 / 698 / 825, at y = 533 with trophies unlocked, 476 without |
 
-The room row is **centred**, so card centres shift as the room shrinks. Since the
-pixel conversion cards are **176 wide on a 200 pitch**; for `n` cards the i-th
-centre (0-based) is:
+The room row is **centred**, so card centres shift as the room shrinks. Cards are
+**176 wide on a 200 pitch** (`BoardView.slotX`); for `n` cards the i-th centre
+(0-based) is:
 
 ```
-x = 640 - (n * 200) / 2 + 88 + (i * 200)
+x = 640 - (n * 200 - 24) / 2 + 88 + (i * 200)
 ```
 
 Verified: n=4 gives 340, 540, 740, 940; n=3 gives 440, 640, 840; n=2 gives
@@ -189,8 +189,6 @@ and does nothing** — which looks exactly like a bug in whatever you just chang
 Recompute for the current room size before blaming the code.
 
 ## Gotchas
-
-These all cost real time in this container.
 
 - **The game writes to the real `~/.scoundrel/`.** Driving a game *to completion*
   appends to `runs.log` and can unlock achievements in the player's actual
@@ -217,19 +215,19 @@ These all cost real time in this container.
   timed capture then lands in the wrong place — which looks exactly like the
   effect being broken. Either do the whole sequence in one chain, or read the
   on-screen state (the ROOM line prints `[SLOW 1/8]`) before assuming.
-- **Do the whole capture in one `drive.ps1` call.** Windows refuses
-  `SetForegroundWindow` from a background process, so once the game loses focus
-  the driver cannot get it back and exits `NOT_FOREGROUND` until a human clicks
-  the window. The game *has* focus right after `lwjgl3:run`, so a single long
-  action chain — toggle, trigger, and every `shot:` — works unattended, while
-  splitting the same steps across several calls stalls partway. Chain
-  aggressively; there is no cost to a long `-Actions` string.
-- **The same swallowing hits `key:`, and worse right after launch.** A single
-  `key:F9` in the first invocation after `lwjgl3:run` was dropped twice during
-  this skill's own verification — the window exists well before the game loop is
-  reading input. Send it twice (`key:F9,wait:600,key:F9`); the toggles that
-  matter are guarded against re-entry, so a second press is a no-op rather than
-  an undo. **Always confirm the screen actually changed** before measuring
+- **After the `key:F11` call, do the whole capture in one `drive.ps1` call.**
+  Windows refuses `SetForegroundWindow` from a background process, so once the
+  game loses focus the driver cannot get it back and exits `NOT_FOREGROUND` until
+  a human clicks the window. The game *has* focus right after `lwjgl3:run`, so the
+  F11 call and then a single long action chain — toggle, trigger, and every
+  `shot:` — work unattended, while splitting that chain across several calls
+  stalls partway. Chain aggressively; there is no cost to a long `-Actions` string.
+- **The same swallowing hits `key:`, and worse right after launch:** the window
+  exists well before the game loop is reading input. `F9` is guarded, so send it
+  twice (`key:F9,wait:600,key:F9`); a second press does nothing while the lab is
+  open. `F11`, `M`, `S`, `R` and `Tab` flip back on a second press, so send each
+  once and check it landed before sending it again.
+  **Always confirm the screen actually changed** before measuring
   anything in the shot — a dropped key leaves you screenshotting the title screen
   and measuring the wrong pixels.
 - **`Shot` uses the client size read at invocation start.** If an action resizes
@@ -241,8 +239,7 @@ These all cost real time in this container.
   matching `MainWindowTitle` over the process list.
 - **World Y points up, client Y points down**: `client_y = 720 - world_y` when converting a
   coordinate read off the UI code. `CardArt.toWorldY` is the conversion the screens use.
-- **Cards resolve on _press_, buttons on _release_** (`PressGesture`; the old
-  `Widgets.pressListener` went with Scene2D). The driver's `click:` sends a full down+up, which satisfies
+- **Cards resolve on _press_, buttons on _release_** (`PressGesture`). The driver's `click:` sends a full down+up, which satisfies
   both. A menu button also holds its sunk plate for 60ms before acting, so a
   `shot:` taken within ~100ms of a `click:` catches the button still down rather
   than the screen it navigates to — `wait:` at least 300ms after clicking a menu.
@@ -261,9 +258,8 @@ These all cost real time in this container.
   `/tmp/scoundrel-run.log` for an `hs_err_pid*.log` before assuming the driver
   lost it.
 - **Screenshots capture screen pixels, not the window's buffer.** Anything
-  floating above the window lands in the PNG - a desktop notification toast
-  occluded the bottom-right corner during this skill's own verification run. If
-  a region looks wrong, re-take the shot before believing it.
+  floating above the window lands in the PNG, such as a desktop notification
+  toast. If a region looks wrong, re-take the shot before believing it.
 - **In borderless fullscreen, `CopyFromScreen` goes stale.** Four shots across
   three `drive.ps1` calls came back **byte-identical** while the game was
   demonstrably navigating between screens — it ended on a screen none of them
@@ -287,5 +283,4 @@ These all cost real time in this container.
 |---|---|
 | `WINDOW_NOT_FOUND`, exit 2 | App isn't up. Re-run with `-WaitSeconds 240`; check `/tmp/scoundrel-run.log` for a Gradle/JVM failure. |
 | Screenshot identical after a click | You clicked a disabled control, or the click landed in a gap between cards. Re-read the previous screenshot and re-derive the coordinate. |
-| `SHOT C` and a stray file named `C` | You passed the path through a splitter that broke on `C:\`. Use the `shot:` action as documented. |
 | Window found but screenshot shows another app | Something is covering it. The driver activates first; just re-run the action. |

@@ -78,8 +78,8 @@ A desktop implementation of **Scoundrel**, a single-player roguelike card game, 
 
 The art is **done**: 31 designs — 13 creatures in both suits (26 sprites), 9 weapons, 9 potions,
 so 44 sprites — and 130 idle frames, all 64×64. [`HANDOFF.md`](HANDOFF.md) is the full contract
-— region names, palette, geometry, effect timings, a 12-step order of work with a verify line
-per step — and its 80-colour ramps supersede the *Ashen* palette. Read it before anything visual.
+— region names, the 80-colour ramps, geometry, effect timings; its order of work (§12) is finished.
+Read it before anything visual.
 
 - **Never regenerate, recolour, or "improve" a sprite.** Sprite pixels sit on the locked
   80-colour ramp system (`Ramps`) that took ~30 generations to settle. A helpful palette tweak
@@ -101,7 +101,9 @@ per step — and its 80-colour ramps supersede the *Ashen* palette. Read it befo
   at ×1 and that is the finished answer, not a placeholder. Don't generate them.
 
 ## Working preferences
-- For any non-trivial change, propose a plan first and wait for review before coding.
+- Propose a plan and wait for my ok before new or changed behaviour beyond a one-line fix, a
+  deletion, a release, or anything committed, pushed or published. Other reversible work (docs,
+  comments, tests, a small refactor) needs no ok; say afterwards what changed.
 - **Tests first (red-green).** For pure logic (`model`/`rules`/`runs`/`achievements`/
   `tutorial`/`audio`), write the failing test, run it to confirm it fails, then implement to green —
   not code-then-tests. UI rendering, which can't be unit-tested, is the exception: verify it by
@@ -109,13 +111,11 @@ per step — and its 80-colour ramps supersede the *Ashen* palette. Read it befo
 - **A UI state you cannot drive to is verified by rigging, not by playing it out.** Finishing a
   run (to reach the run-end panel) appends to the player's real `~/.scoundrel/runs.log`. Point a
   reachable screen at the component with rigged values, screenshot it, then `git checkout --`.
-- Keep commits small and focused; commit after each working piece.
-- **Verify, don't recall — and never quote a number you did not just measure.** The docs lag
-  the code by design: `README.md`, `docs/ui.md` and `HANDOFF.md` each mix what shipped, what was
-  replaced and what was only planned (`README.md` once listed the finished sprites as in
-  progress; the `run-scoundrel` skill quoted a test count a third of the real one). A figure in
-  a doc is evidence of nothing today. If a claim is checkable by reading a file or running a
-  command, check it **before** stating it — being wrong costs the user's trust in the rest.
+- Keep commits small and focused, one per working piece, once I've ok'd it.
+- **Verify, don't recall — and never quote a number you did not just measure.** A figure in
+  a doc was true when it was written and is evidence of nothing today. If a claim is checkable by
+  reading a file or running a command, check it **before** stating it — being wrong costs the
+  user's trust in the rest.
     - test count → `grep -rhoE "@(Test|ParameterizedTest)\b" core/src/test/java --include=*.java | wc -l`
       methods (a bare `"@Test"` misses the parameterised one); runs are the result XMLs' `tests` totals
     - coverage → `./gradlew core:cleanTest core:test` (a plain `core:test` can be skipped as
@@ -127,7 +127,7 @@ per step — and its 80-colour ramps supersede the *Ashen* palette. Read it befo
       It is a text match, and so is `CoverageGateTest`'s: a Javadoc `@see com.badlogic.gdx…` in a
       pure package makes the test read it as GL-bound, so nothing would require it to stay gated.
       Say "LibGDX" in prose instead.
-    - what a class or screen does → open it; its `docs/ui.md` entry may describe what it replaced.
+    - what a class or screen does → open it, rather than trusting its `docs/ui.md` entry.
     - runtime behaviour (window size, viewport scale, input routing) → log it from inside the
       running game and read the log. Don't reason about what the platform "should" do, and
       don't trust a screenshot to prove it — see the fullscreen-capture traps in
