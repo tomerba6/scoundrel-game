@@ -16,13 +16,12 @@ the hooks (`advance`, `backdropLight`, `modal`, `escape`, `keyPressed`), never t
 
 **`GameScreen` replaces the frame's input processor with its own `BoardInput`,** so nothing
 `FrameInput` routes reaches the board unless `BoardInput` routes it too — and it has its own
-modality (`endSummary != null || asking`), since `modal()` is only read by `FrameInput`. ESC
-was missed this way, and a run could not be left until `BoardInput.keyDown` was added. When
-`FrameInput` gains something, mirror it on the board. What ESC does there is `BoardEscape`.
+modality (`endSummary != null || asking`), since `modal()` is only read by `FrameInput`. When
+`FrameInput` gains something, mirror it on the board, or the board silently ignores it. What ESC
+does there is `BoardEscape`.
 
 Motion (deal-in, avoid sweep, per-card effects, HP pulses) and the atmosphere ship as
-`BoardView` over `CardFlight` / `HpPulse` and the rest — `Choreographer` and `Motion` went with
-the pixel conversion, so a `docs/ui.md` entry naming them describes what was replaced.
+`BoardView` over `CardFlight` / `HpPulse` and the rest.
 
 ## Sound
 
@@ -69,21 +68,22 @@ the pixel conversion, so a `docs/ui.md` entry naming them describes what was rep
 - **The barehanded stars are four bars, never a rotation** (§10). The diagonal arms are staircases
   of 8×8 blocks — exactly 45°, grid-aligned, no transform. A rotated rect is the worst thing you
   can do to a pixel sprite.
-- **Every screen is in scope, not just the board** (§11) — title, new game, ledger, trophies,
-  tutorial and run end all move onto the same grammar. They are assembled from five parts
-  (frame, face, bevel, label, rule); learn those and the screens are assembly work.
+- **Every screen shares one grammar** (§11) — the board, title, new game, ledger, trophies,
+  tutorial and run end are all assembled from five parts (frame, face, bevel, label, rule);
+  learn those and the screens are assembly work.
 - **Screen transitions are cuts.** One frame, old screen gone, new screen up. No fades, no hover
   glows, no panel shadows, no rounded corners anywhere.
-- **The torchlit backdrop stays smooth, and that is now decided** — a soft glow, a continuous
+- **The torchlit backdrop is smooth** — a soft glow, a continuous
   flicker and sub-pixel drifting embers behind flat-palette sprites. It is the one place that
   breaks the whole-pixel and quantised-timing rules, deliberately: light is not an object. Don't
   dither it, coarse-render it or round the embers to the grid.
 - **Hurt and rim frames are generated in Java at load** from each base sprite (§8), not shipped.
   There are no death frames — the card dissolve covers it.
-- **Silkscreen replaces IM Fell English and Alegreya Sans entirely**, at pixel-aligned sizes with
-  no anti-aliasing. `Theme` loads the two Silkscreen TTFs and nothing else; the three vector
-  faces and the Scene2D skin were deleted with the last of Scene2D.
+- **Silkscreen is the only typeface**, at pixel-aligned sizes with no anti-aliasing. `Theme` loads
+  the two Silkscreen TTFs and nothing else.
 
 The mock (`art-reference/Scoundrel - Sprite Directions.dc.html`) is the visual target: the board
-at 1280×720, every effect in isolation, all 26 idle cycles, and all six screens. It opens in a
-browser — ask the user to compare against it; you can't render it yourself.
+at 1280×720, every effect in isolation, all 26 idle cycles, and all six screens. Its rendered
+shots are in `art-reference/screens/`: the board, the six screens, and the avoid-sweep, death,
+equip and potion effects. Open those and compare. The weapon-kill and barehanded effects and the
+idle cycles have no shot there, so ask the user to compare those with the mock in a browser.
