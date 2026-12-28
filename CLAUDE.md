@@ -36,7 +36,9 @@ A desktop implementation of **Scoundrel**, a single-player roguelike card game, 
 - Release: bump `projectVersion` in `gradle.properties` and `ScoundrelGame`'s `@version` (held
   together by `VersionTagTest`), add the `CHANGELOG.md` entry, push to
   `main`, and tag `vX.Y.Z` only once CI's `package` job is green on that commit — the tag runs
-  `release.yml`, which publishes. A fix on `main` reaches no downloader until it is released.
+  `release.yml`, which publishes. If the newest commit on `main` is the bot's README commit, CI
+  doesn't run on it: check the commit just before it, then tag the bot's. A fix on `main` reaches
+  no downloader until it is released.
 
 ## Architecture — these are hard rules
 - **All game logic lives in the `core` module.** `lwjgl3` is a thin launcher only.
