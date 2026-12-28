@@ -27,7 +27,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # Scoped to this job: only the badge refresh writes, and the package job
+    # Scoped to this job: only the README refresh writes, and the package job
     # below has no business holding a write token.
     permissions:
       contents: write
@@ -54,26 +54,39 @@ jobs:
       - name: Check
         run: ./gradlew core:check lwjgl3:check
 
-      # Regenerate the README badge from the report this run just produced. Only
-      # on main, and only committed when the number actually moved, so PR runs
-      # stay read-only and green pushes don't each add a commit. [skip ci] stops
-      # the badge commit from triggering another run of this workflow.
-      - name: Refresh coverage badge
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+      # Regenerate the README's badge and figures from the results this run just
+      # produced. On a PR they are only written to the runner's copy and thrown
+      # away: the point there is that broken markers fail the PR, not main.
+      - name: Measure the README badge and figures
         run: |
+          python3 -m unittest discover .github/scripts
           python3 .github/scripts/coverage_badge.py \
             core/build/reports/jacoco/test/jacocoTestReport.xml \
             .github/badges/coverage.svg
-          if [ -n "$(git status --porcelain .github/badges/coverage.svg)" ]; then
+          python3 .github/scripts/readme_figures.py \
+            core/build/reports/jacoco/test/jacocoTestReport.xml \
+            core/build/test-results/test \
+            core/src/main/java/com/tomer/scoundrel/screens \
+            README.md
+
+      # Only on main, and only when a figure actually moved, so PR runs stay
+      # read-only and green pushes don't each add a commit. The commit can't
+      # start this workflow again: GitHub ignores pushes made with a job's own
+      # token. Don't add [skip ci] to it, because that also stops release.yml
+      # if this commit is the one that gets tagged.
+      - name: Commit them if they changed
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          if [ -n "$(git status --porcelain .github/badges/coverage.svg README.md)" ]; then
             git config user.name  "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add .github/badges/coverage.svg
-            git commit -m "chore: update coverage badge [skip ci]"
-            # A cosmetic badge must never fail the build -- branch protection
-            # can legitimately reject this push. Warn instead.
-            git push || echo "::warning::coverage badge push rejected; badge left stale"
+            git add .github/badges/coverage.svg README.md
+            git commit -m "chore: update README badge and figures"
+            # A rejected push must never fail the build: branch protection can
+            # legitimately refuse it. Warn instead.
+            git push || echo "::warning::push rejected; README badge and figures left stale"
           else
-            echo "coverage unchanged; nothing to commit"
+            echo "figures unchanged; nothing to commit"
           fi
 
       - name: Upload reports on failure

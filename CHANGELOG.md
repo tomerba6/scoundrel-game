@@ -24,6 +24,9 @@ documentation added and one unused constant removed. Everything below is for dev
   checks and the outcome it expects, and each test class a class doc. `TestDocGateTest` fails the
   build on a test without one: doclint cannot gate the tests, because it reports every test
   class's default constructor under the same check as a missing comment.
+- **CI writes the README's test and coverage figures.** They were typed by hand and went stale.
+  `.github/scripts/readme_figures.py` now measures them after every merge to `main`, and the
+  Testing section is shorter for it.
 
 ### Changed
 - **Comments describe the code, not its history.** Citations of the handoff, the mock and the

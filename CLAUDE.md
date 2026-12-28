@@ -23,6 +23,9 @@ A desktop implementation of **Scoundrel**, a single-player roguelike card game, 
   which clock — never a restated type. Existing prose is kept; tags go under it. Tests are not
   doclinted, but `TestDocGateTest` fails on any `@Test`/`@ParameterizedTest` without a `/** */`
   above it: one line, the behaviour it checks and the outcome it expects.
+- README figures: CI writes the block between the `figures:` markers (and the badge) after every
+  merge to `main`, with `.github/scripts/readme_figures.py`. Never edit the block by hand, and don't
+  add test or coverage numbers outside it. Its tests: `python -m unittest discover .github/scripts`.
 - Drive/screenshot the real game (the only way to verify UI): the `run-scoundrel` skill.
 - Audio (`audio-source/README.md`): `python audio-source/render.py` renders every sound
   into `assets/audio/`, `check.py` measures them (non-zero on a failure), `audition.py` builds

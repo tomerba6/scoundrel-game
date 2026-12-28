@@ -223,64 +223,39 @@ Full design notes, including the locked edge-case decisions and Mermaid diagrams
 
 ## Testing
 
-762 test methods — 790 runs, since one of them is parameterised over the 29 sound-effect files — written
-test-first for all pure logic. `./gradlew core:check` runs them and enforces a JaCoCo gate of
-**90% line / 75% branch on every pure package** — the build fails below it.
+All pure logic is written test-first. `./gradlew core:check` runs the tests and enforces a JaCoCo
+gate of **90% line / 75% branch on every pure package**: the build fails below it.
 
-> Every figure in this section is a measurement, not a claim, and the branch moves fast enough that
-> they go stale. Re-derive rather than repeat: the method count is
-> `grep -rhoE "@(Test|ParameterizedTest)\b" core/src/test/java --include=*.java | wc -l` (a bare
-> `"@Test"` misses the parameterised method, and the count here ran one short from 2.1.0 to 2.2.0), and
-> the runs are the `tests` totals in `core/build/test-results/test/`. The ratios come from
-> `core/build/reports/jacoco/test/jacocoTestReport.xml`, which `./gradlew core:cleanTest core:test`
-> refreshes (a plain `core:test` on an unchanged tree is skipped, leaving the old report).
->
-> **Every percentage here is LINE coverage**, because that is what the gate enforces
-> (`counter = 'LINE'`). Neither report states it: the XML holds raw counts
-> (`<counter type="LINE" missed="2548" covered="877"/>`) and the HTML draws percentage bars only
-> for instructions and branches, showing lines as a bare *missed / total*. So every line figure
-> here is that division, and you can check it off the HTML yourself — for `screens`,
-> `(3,425 − 2,548) / 3,425 = 25.6%`.
->
-> Which also means the HTML's leading `Cov.` column is **instructions**, not lines. Three
-> counters, three answers, and for `screens` today they are 29.1% instructions, 33.4% branches
-> and 25.6% lines.
+<!-- figures:start (written by .github/scripts/readme_figures.py, don't edit) -->
+
+**792 tests**, and **99.2% line coverage** of the gated packages together.
 
 | Package | Line | Branch |
 |---|---|---|
+| `achievements` | 98.3% | 97.5% |
+| `audio` | 100.0% | 99.4% |
 | `model` | 100.0% | 100.0% |
 | `rules` | 99.1% | 93.1% |
 | `runs` | 98.7% | 96.3% |
-| `achievements` | 98.3% | 97.5% |
 | `tutorial` | 97.5% | 86.4% |
-| `audio` | 100.0% | 99.4% |
+| `screens`: 46 classes without libGDX | 97.0% | 93.4% |
+| `screens`: 21 classes that need libGDX | 0.2% | 0.0% |
 
-`screens` is deliberately **excluded** from the gate. It is GL-bound — it needs a window, a GPU and
-real pixels — so it is verified by driving the actual game and screenshotting it instead. Gating it
-would enforce a meaningless number and reward writing tests that assert nothing. The root package
-is excluded too, for a narrower reason: gating is per package, and `ScoundrelGame` (GL-bound, 0 of
-103 lines) shares it with the pure `CrashLog`, `Progress` and `LaunchSwitch` (28 of 29 lines,
-96.6%), so the package reads 21.2%. The badge above therefore reports coverage of the six *gated*
-packages, not the whole repository, which is the figure the build actually holds itself to —
-`CoverageGateTest` fails if the badge's list of packages and the gate's ever disagree.
+<!-- figures:end -->
 
-That said, the number is not meaningless as a *progress* signal, because the pure helpers extracted
-out of the GL classes stay in the same package. `screens` splits cleanly in two:
+CI measures these figures after every merge to `main` and writes them here, so they are never typed
+by hand.
 
-| Inside `screens` | Classes | Source lines | Executable lines | Line coverage |
-|---|---|---|---|---|
-| pure helpers, no libGDX import (`PressGesture`, `LedgerRow`, `TextWrap`, `ScreenArt`, `Frames`, `Beats`, …) | 46 | 6,011 | 898 | 97.0% |
-| GL-bound (`GameScreen`, `BoardView`, `PixelScreen`, `Theme`, `SoundBank`, the screens themselves) | 21 | 6,594 | 2,527 | 0.2% |
+`screens` is deliberately **excluded** from the gate. It needs a window, a GPU and real pixels, so it
+is verified by driving the actual game and screenshotting it instead. Gating it would reward writing
+tests that assert nothing. What can be tested is moved out of the libGDX classes into plain ones in
+the same package (`PressGesture`, `LedgerRow`, `TextWrap`, `Frames`, …), which is why the table shows
+`screens` as two halves.
 
-Two line counts because they tell different stories and only one of them is JaCoCo's. **Executable
-lines** are what coverage is computed over, and they make the package read 25.6% overall. **Source
-lines** are what `wc -l` gives you, and by that measure the pure half is 48% of the package rather
-than 26% — the helpers are comment-heavy by design, so they carry far fewer executable lines than
-their size suggests.
-
-Either way the number rises by *extraction* rather than by new tests against rendering: **46 of
-the 67 classes now have no libGDX import at all**, which is the reading that matters. It says how
-much of the UI layer has stopped being untestable.
+The root package is excluded too, because the gate works per package and `ScoundrelGame` needs
+libGDX, though `CrashLog`, `Progress` and `LaunchSwitch` beside it are tested. The badge at the top
+covers the gated packages only, and `CoverageGateTest` fails if its list and the gate's ever
+disagree.
 
 The engine's determinism is used deliberately: the tutorial's scripted run, for instance, is proven
 by playing every one of its moves through the real engine in a test and asserting the narration's
@@ -290,7 +265,7 @@ the rules.
 ## Development
 
 ```sh
-./gradlew core:test        # 790 test runs, headless, ~2s of execution
+./gradlew core:test        # every test, headless: no window or GPU needed
 ./gradlew core:check       # tests + the JaCoCo gate + Javadoc (doclint as errors); HTML report at
                            #   core/build/reports/jacoco/test/html/
 ./gradlew lwjgl3:run       # play the current working tree
