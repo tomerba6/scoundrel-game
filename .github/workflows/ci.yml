@@ -82,8 +82,8 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add .github/badges/coverage.svg README.md
             git commit -m "chore: update README badge and figures"
-            # Cosmetic figures must never fail the build -- branch protection
-            # can legitimately reject this push. Warn instead.
+            # A rejected push must never fail the build: branch protection can
+            # legitimately refuse it. Warn instead.
             git push || echo "::warning::push rejected; README badge and figures left stale"
           else
             echo "figures unchanged; nothing to commit"
