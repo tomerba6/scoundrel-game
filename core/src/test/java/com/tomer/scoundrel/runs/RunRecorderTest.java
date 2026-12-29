@@ -3,15 +3,21 @@ package com.tomer.scoundrel.runs;
 import com.tomer.scoundrel.model.Status;
 import com.tomer.scoundrel.rules.GameEvent;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.InstantSource;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static com.tomer.scoundrel.runs.RunsTestData.monster;
 import static com.tomer.scoundrel.runs.RunsTestData.potion;
 import static com.tomer.scoundrel.runs.RunsTestData.result;
-import static com.tomer.scoundrel.runs.RunsTestData.sequenceClock;
 import static com.tomer.scoundrel.runs.RunsTestData.weapon;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -22,12 +28,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Building a run's record from the events the engine reports. */
 class RunRecorderTest {
 
-    private static final Clock FIXED = Clock.fixed(Instant.parse("2026-07-06T10:00:00Z"), java.time.ZoneOffset.UTC);
+    private static final Clock FIXED = Clock.fixed(Instant.parse("2026-07-06T10:00:00Z"), ZoneOffset.UTC);
+
+    // The counter's starting value means nothing, and the real one can be negative.
+    private static final long COUNTER_START = -5_000_000_000L;
+
+    private static long counterAfter(long seconds) {
+        return COUNTER_START + TimeUnit.SECONDS.toNanos(seconds);
+    }
 
     /** Every counter is tallied from the events observed, and the final outcome and score are kept. */
     @Test
     void talliesCountersFromEvents() {
-        RunRecorder recorder = new RunRecorder(42L, "standard", FIXED);
+        RunRecorder recorder = new RunRecorder(42L, "standard", FIXED, () -> 0L);
         recorder.observe(result(
                 new GameEvent.MonsterDefeated(monster("JC", 11), true, 6),
                 new GameEvent.WeaponDegraded(weapon(5), 11),
@@ -56,7 +69,7 @@ class RunRecorderTest {
     /** A win finishes the run and is recorded with its score. */
     @Test
     void winIsCapturedWithItsScore() {
-        RunRecorder recorder = new RunRecorder(7L, "standard", FIXED);
+        RunRecorder recorder = new RunRecorder(7L, "standard", FIXED, () -> 0L);
         recorder.observe(result(new GameEvent.GameWon(23)));
         assertTrue(recorder.isFinished());
         RunRecord record = recorder.toRecord();
@@ -67,51 +80,74 @@ class RunRecorderTest {
     /** Asking for the record before the run has ended throws IllegalStateException. */
     @Test
     void toRecordBeforeTheGameEndsThrows() {
-        RunRecorder recorder = new RunRecorder(7L, "standard", FIXED);
+        RunRecorder recorder = new RunRecorder(7L, "standard", FIXED, () -> 0L);
         recorder.observe(result(new GameEvent.PotionUsed(potion(5), 5)));
         assertFalse(recorder.isFinished());
         assertThrows(IllegalStateException.class, recorder::toRecord);
     }
 
-    /** The record's end time and duration come from the clock. */
+    /** The record's end time comes from the clock, and its length from the elapsed-time counter. */
     @Test
-    void clockDrivesTimestampAndDuration() {
-        Instant start = Instant.parse("2026-07-06T10:00:00Z");
+    void theClockGivesTheEndTimeAndTheCounterTheLength() {
         Instant end = Instant.parse("2026-07-06T10:05:10Z");
-        RunRecorder recorder = new RunRecorder(1L, "standard", sequenceClock(start, end));
+        AtomicLong nanos = new AtomicLong(COUNTER_START);
+        RunRecorder recorder = new RunRecorder(1L, "standard", Clock.fixed(end, ZoneOffset.UTC), nanos::get);
+        nanos.set(counterAfter(310));
         recorder.observe(result(new GameEvent.GameWon(20)));
         RunRecord record = recorder.toRecord();
         assertEquals(end, record.endedAt());
         assertEquals(310, record.seconds());
     }
 
-    /** Elapsed time reads zero before the clock moves. */
+    /** Setting the clock back or forward during a run changes neither the live timer nor the recorded length. */
+    @ParameterizedTest(name = "clock moved by {0} s")
+    @ValueSource(longs = {-3600, 3600})
+    void changingTheClockDuringARunDoesNotChangeItsLength(long shift) {
+        Instant start = Instant.parse("2026-07-06T10:00:00Z");
+        AtomicReference<Instant> now = new AtomicReference<>(start);
+        InstantSource clock = now::get;
+        AtomicLong nanos = new AtomicLong(COUNTER_START);
+        RunRecorder recorder = new RunRecorder(1L, "standard", clock.withZone(ZoneOffset.UTC), nanos::get);
+
+        // 75 seconds of play, with the clock moved along the way.
+        Instant end = start.plusSeconds(75 + shift);
+        now.set(end);
+        nanos.set(counterAfter(75));
+
+        assertEquals(75, recorder.elapsedSeconds());
+        recorder.observe(result(new GameEvent.GameWon(20)));
+        RunRecord record = recorder.toRecord();
+        assertEquals(75, record.seconds());
+        assertEquals(end, record.endedAt());
+    }
+
+    /** Elapsed time reads zero before the counter moves. */
     @Test
     void elapsedSecondsIsZeroAtTheStart() {
-        RunRecorder recorder = new RunRecorder(1L, "standard", FIXED);
+        RunRecorder recorder = new RunRecorder(1L, "standard", FIXED, () -> 0L);
         assertEquals(0, recorder.elapsedSeconds());
     }
 
-    /** Elapsed time counts from the start at each reading of the clock. */
+    /** Elapsed time counts whole seconds from the start, rounded down, at each reading of the counter. */
     @Test
-    void elapsedSecondsTracksTheClockFromTheStart() {
-        Instant start = Instant.parse("2026-07-06T10:00:00Z");
-        Instant t1 = Instant.parse("2026-07-06T10:00:42Z");
-        Instant t2 = Instant.parse("2026-07-06T10:03:07Z");
-        RunRecorder recorder = new RunRecorder(1L, "standard", sequenceClock(start, t1, t2));
+    void elapsedSecondsTracksTheCounterFromTheStart() {
+        AtomicLong nanos = new AtomicLong(COUNTER_START);
+        RunRecorder recorder = new RunRecorder(1L, "standard", FIXED, nanos::get);
+        nanos.set(counterAfter(43) - 1);
         assertEquals(42, recorder.elapsedSeconds());
+        nanos.set(counterAfter(187));
         assertEquals(187, recorder.elapsedSeconds());
     }
 
     /** The seed and mode id reach the record unchanged, a missing seed included. */
     @Test
     void seedAndRulesetIdPassThrough() {
-        RunRecorder withSeed = new RunRecorder(42L, "standard", FIXED);
+        RunRecorder withSeed = new RunRecorder(42L, "standard", FIXED, () -> 0L);
         withSeed.observe(result(new GameEvent.GameWon(20)));
         assertEquals(42L, withSeed.toRecord().seed());
         assertEquals("standard", withSeed.toRecord().rulesetId());
 
-        RunRecorder seedless = new RunRecorder(null, "standard", FIXED);
+        RunRecorder seedless = new RunRecorder(null, "standard", FIXED, () -> 0L);
         seedless.observe(result(new GameEvent.GameLost(-5)));
         assertNull(seedless.toRecord().seed());
     }

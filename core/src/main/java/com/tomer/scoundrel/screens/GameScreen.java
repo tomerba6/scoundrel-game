@@ -999,7 +999,7 @@ public final class GameScreen extends PixelScreen {
         } else {
             long seed = new Random().nextLong();
             state = engine.newGame(seed);
-            recorder = new RunRecorder(seed, mode.id(), Clock.systemUTC());
+            recorder = new RunRecorder(seed, mode.id(), Clock.systemUTC(), System::nanoTime);
             tracker = new AchievementTracker(rules.cardsResolvedPerTurn());
         }
         endBestLine = null;

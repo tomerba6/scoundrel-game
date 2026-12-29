@@ -17,11 +17,13 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
-import static com.tomer.scoundrel.achievements.AchievementsTestData.advancingClock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -46,11 +48,10 @@ class AchievementFlowTest {
         ScoundrelEngine engine = new ScoundrelEngine(rules);
         RunLog runLog = new RunLog(dir.resolve("runs.log"));
         AchievementStore store = new AchievementStore(dir.resolve("achievements.log"));
-        // A two-minute game, so Speedrunner (< 80s) does not also fire here.
-        Clock clock = advancingClock(
-                Instant.parse("2026-07-10T10:00:00Z"), Instant.parse("2026-07-10T10:02:00Z"));
+        Clock clock = Clock.fixed(Instant.parse("2026-07-10T10:02:00Z"), ZoneOffset.UTC);
+        AtomicLong nanos = new AtomicLong();
 
-        RunRecorder recorder = new RunRecorder(1L, "standard", clock);
+        RunRecorder recorder = new RunRecorder(1L, "standard", clock, nanos::get);
         AchievementTracker tracker = new AchievementTracker(rules.cardsResolvedPerTurn());
 
         // A one-card dungeon: fight the King of clubs bare-handed and clear it.
@@ -59,6 +60,8 @@ class AchievementFlowTest {
         recorder.observe(result);
         tracker.observe(result);
         assertEquals(Status.WON, result.state().status());
+        // A two-minute game, so Speedrunner (< 80s) does not also fire here.
+        nanos.set(TimeUnit.MINUTES.toNanos(2));
 
         // The finish flow, exactly as GameScreen runs it.
         RunRecord record = recorder.toRecord();

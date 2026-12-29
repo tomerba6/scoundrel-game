@@ -72,7 +72,7 @@ class GamePipelineSmokeTest {
     private void playThroughPipeline(ScoundrelEngine engine, GameMode mode, RunLog runLog, long seed) {
         Random rng = new Random(seed);
         GameState state = engine.newGame(seed);
-        RunRecorder recorder = new RunRecorder(seed, mode.id(), Clock.systemUTC());
+        RunRecorder recorder = new RunRecorder(seed, mode.id(), Clock.systemUTC(), System::nanoTime);
         AchievementTracker tracker = new AchievementTracker(mode.ruleset().cardsResolvedPerTurn());
 
         // Play the game, feeding every result to both observers — as the UI does.

@@ -19,7 +19,7 @@ import java.util.List;
  * @param potionsWasted    potions taken past a turn's allowance, all runs together
  * @param weaponsEquipped  weapons taken, all runs together
  * @param roomsAvoided     rooms avoided, all runs together
- * @param secondsPlayed    wall-clock seconds across all runs
+ * @param secondsPlayed    seconds from deal to end, all runs together
  */
 public record RunTotals(
         int runs,

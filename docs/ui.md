@@ -263,9 +263,10 @@ to 8.
   unclamped: a killing blow shows how far past zero it took you, and only the
   bar's fill clamps); the **depth ticker** (one tick per card of the deck, gold =
   still face-down, dark = gone) with a `DEPTH n · m:ss` caption under it carrying
-  a live run timer — `RunRecorder.elapsedSeconds` off the recorder's
-  clock, ticked each `render`, frozen at the final time on game over (so it agrees
-  with the recorded `RunRecord.seconds`), and formatted by the shared `ClockText`.
+  a live run timer — `RunRecorder.elapsedSeconds` off an elapsed-time counter
+  (`System.nanoTime`), so setting the computer's clock does not move it — ticked
+  each `render`, frozen at the final time on game over (so it agrees with the
+  recorded `RunRecord.seconds`), and formatted by the shared `ClockText`.
   The tutorial has no recorder, so it shows no timer. The **Avoid** button
   (torchlight when legal, stone when not).
 - **Backdrop** — behind every screen, drawn first and never a hit target
