@@ -7,10 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Fixes a player can notice: First Blood can no longer become impossible to unlock, a damaged save
-file no longer hides the whole history or loses the next run, Seasoned and Monster Hunter count
-Standard runs only, and changing the computer's clock no longer changes a run's time. Everything
-else below is for developers.
+## [2.2.1] - 2026-12-29
+
+A correction release: five fixes and no new features. The rules of the game don't change, and
+every saved run, trophy and audio setting carries over. Progress toward a locked Seasoned or
+Monster Hunter trophy drops for anyone who played Frail or Relentless. The five fixes come first
+under Fixed; everything else below is for developers.
 
 ### Added
 - **Javadoc across both modules.** Every non-private class, constructor and method carries a doc
@@ -69,6 +71,17 @@ else below is for developers.
 
 ### Removed
 - `ScreenArt.FACE_WELL`, a colour constant no screen drew from. The colour itself is still in use.
+
+### Known limitations
+
+Carried forward from 2.2.0, all unchanged.
+
+- **Both builds are unsigned**, so the first launch shows a warning: on Windows choose
+  **More info → Run anyway**; on macOS right-click the app and choose **Open**.
+- **The macOS build has never been launched on a Mac** — sound included. It is cross-built on a
+  Windows runner from a downloaded macOS JDK, and the release pipeline proves only that it
+  packages, not that it runs.
+- **There is no mid-game save or resume** — a run is a single sitting, by design.
 
 ## [2.2.0] - 2026-09-25
 
@@ -296,7 +309,8 @@ First complete release: the full base game, playable start to finish.
 - Cards are drawn as typed tiles with rank and suit. Illustrated sprites are in progress.
 - There is no mid-game save or resume — a run is a single sitting.
 
-[Unreleased]: https://github.com/tomerba6/scoundrel-game/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/tomerba6/scoundrel-game/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/tomerba6/scoundrel-game/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/tomerba6/scoundrel-game/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/tomerba6/scoundrel-game/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/tomerba6/scoundrel-game/compare/v2.0.0...v2.0.1

@@ -41,7 +41,7 @@ import java.nio.file.Path;
  * M to mute, F9 for the sprite lab.
  *
  * @author Tomer Ben Ari
- * @version 2.2.0
+ * @version 2.2.1
  * @see com.badlogic.gdx.Game
  * @see com.badlogic.gdx.Screen
  */
