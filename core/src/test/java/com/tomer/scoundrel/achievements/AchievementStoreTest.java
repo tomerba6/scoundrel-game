@@ -113,6 +113,59 @@ class AchievementStoreTest {
         assertEquals(List.of(first, last, again), store.readAll());
     }
 
+    /** An unlock earned after the file's last byte was damaged is saved on a line of its own. */
+    @Test
+    void anUnlockAppendedAfterADamagedLastByteIsNotLost() throws Exception {
+        Path file = dir.resolve("achievements.log");
+        UnlockedAchievement first = unlock("first_blood", "2026-07-10T10:00:00Z");
+        byte[] bytes = (first.toLine() + "\n" + unlock("giant_slayer", "2026-07-10T10:01:00Z").toLine() + "\n")
+                .getBytes(StandardCharsets.UTF_8);
+        bytes[bytes.length - 1] = (byte) 0xFF;
+        Files.write(file, bytes);
+        AchievementStore store = new AchievementStore(file);
+        UnlockedAchievement added = unlock("speedrunner", "2026-07-11T10:00:00Z");
+        store.append(added);
+        assertEquals(List.of(first, added), store.readAll());
+    }
+
+    /** An unlock earned after a crash left only the start of a line behind is saved on a line of its own. */
+    @Test
+    void anUnlockAppendedAfterABarelyStartedLineIsNotLost() throws Exception {
+        Path file = dir.resolve("achievements.log");
+        UnlockedAchievement first = unlock("first_blood", "2026-07-10T10:00:00Z");
+        // Cut inside the version: a longer leftover can still parse once the new unlock is joined to it.
+        Files.writeString(file, first.toLine() + "\nv=1");
+        AchievementStore store = new AchievementStore(file);
+        UnlockedAchievement added = unlock("speedrunner", "2026-07-11T10:00:00Z");
+        store.append(added);
+        assertEquals(List.of(first, added), store.readAll());
+    }
+
+    /** When only the final line break is missing, the last unlock and the new one both read back. */
+    @Test
+    void anUnlockAppendedAfterAMissingLineBreakKeepsBoth() throws Exception {
+        Path file = dir.resolve("achievements.log");
+        UnlockedAchievement last = unlock("first_blood", "2026-07-10T10:00:00Z");
+        Files.writeString(file, last.toLine());
+        AchievementStore store = new AchievementStore(file);
+        UnlockedAchievement added = unlock("speedrunner", "2026-07-11T10:00:00Z");
+        store.append(added);
+        assertEquals(List.of(last, added), store.readAll());
+    }
+
+    /** Appending to an intact store writes only the new line, with no blank line before it. */
+    @Test
+    void appendingToAnIntactStoreAddsNoBlankLine() throws Exception {
+        Path file = dir.resolve("achievements.log");
+        AchievementStore store = new AchievementStore(file);
+        UnlockedAchievement first = unlock("first_blood", "2026-07-10T10:00:00Z");
+        UnlockedAchievement second = unlock("speedrunner", "2026-07-11T10:00:00Z");
+        store.append(first);
+        store.append(second);
+        assertEquals(first.toLine() + System.lineSeparator() + second.toLine() + System.lineSeparator(),
+                Files.readString(file));
+    }
+
     // Three unlocks, one per line; in the middle one, the byte after `before` is not valid UTF-8.
     private static void writeWithADamagedMiddle(Path file, UnlockedAchievement first,
                                                 UnlockedAchievement middle, UnlockedAchievement last,

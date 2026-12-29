@@ -97,6 +97,59 @@ class RunLogTest {
         assertEquals(List.of(first, last, added), log.readAll());
     }
 
+    /** A run finished after the log's last byte was damaged is saved on a line of its own. */
+    @Test
+    void aRunAppendedAfterADamagedLastByteIsNotLost() throws Exception {
+        Path file = dir.resolve("runs.log");
+        RunRecord first = run(5, "2026-07-06T10:00:00Z");
+        byte[] bytes = (first.toLine() + "\n" + run(7, "2026-07-06T11:00:00Z").toLine() + "\n")
+                .getBytes(StandardCharsets.UTF_8);
+        bytes[bytes.length - 1] = (byte) 0xFF;
+        Files.write(file, bytes);
+        RunLog log = new RunLog(file);
+        RunRecord added = run(20, "2026-07-06T13:00:00Z");
+        log.append(added);
+        assertEquals(List.of(first, added), log.readAll());
+    }
+
+    /** A run finished after a crash left only the start of a line behind is saved on a line of its own. */
+    @Test
+    void aRunAppendedAfterABarelyStartedLineIsNotLost() throws Exception {
+        Path file = dir.resolve("runs.log");
+        RunRecord first = run(5, "2026-07-06T10:00:00Z");
+        // Cut inside the version: a longer leftover can still parse once the new run is joined to it.
+        Files.writeString(file, first.toLine() + "\nv=1");
+        RunLog log = new RunLog(file);
+        RunRecord added = run(20, "2026-07-06T13:00:00Z");
+        log.append(added);
+        assertEquals(List.of(first, added), log.readAll());
+    }
+
+    /** When only the final line break is missing, the last run and the new one both read back. */
+    @Test
+    void aRunAppendedAfterAMissingLineBreakKeepsBoth() throws Exception {
+        Path file = dir.resolve("runs.log");
+        RunRecord last = run(5, "2026-07-06T10:00:00Z");
+        Files.writeString(file, last.toLine());
+        RunLog log = new RunLog(file);
+        RunRecord added = run(20, "2026-07-06T13:00:00Z");
+        log.append(added);
+        assertEquals(List.of(last, added), log.readAll());
+    }
+
+    /** Appending to an intact log writes only the new line, with no blank line before it. */
+    @Test
+    void appendingToAnIntactLogAddsNoBlankLine() throws Exception {
+        Path file = dir.resolve("runs.log");
+        RunLog log = new RunLog(file);
+        RunRecord first = run(5, "2026-07-06T10:00:00Z");
+        RunRecord second = run(9, "2026-07-06T11:00:00Z");
+        log.append(first);
+        log.append(second);
+        assertEquals(first.toLine() + System.lineSeparator() + second.toLine() + System.lineSeparator(),
+                Files.readString(file));
+    }
+
     // Three runs, one per line; in the middle one, the byte after `before` is not valid UTF-8.
     private static void writeWithADamagedMiddle(Path file, RunRecord first, RunRecord middle,
                                                 RunRecord last, String before) throws Exception {

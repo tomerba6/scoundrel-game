@@ -36,21 +36,33 @@ public final class RunLog {
 
     /**
      * Adds one finished run as a new line at the end, creating the file and its
-     * directory on the first run.
+     * directory on the first run. A file cut off partway through its last line gets
+     * a line break first, so the run is never joined onto the leftover.
      *
      * @param record the run to keep
-     * @throws UncheckedIOException if the directory or the line cannot be written
+     * @throws UncheckedIOException if the file cannot be read, or the directory or the line
+     *                              cannot be written
      */
     public void append(RunRecord record) {
         try {
             if (file.getParent() != null) {
                 Files.createDirectories(file.getParent());
             }
-            Files.writeString(file, record.toLine() + System.lineSeparator(),
+            String lead = endsMidLine() ? System.lineSeparator() : "";
+            Files.writeString(file, lead + record.toLine() + System.lineSeparator(),
                     StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
             throw new UncheckedIOException("could not append run to " + file, e);
         }
+    }
+
+    // True when a crash or damage took the last line's break, so an append would join onto it.
+    private boolean endsMidLine() throws IOException {
+        if (!Files.exists(file)) {
+            return false;
+        }
+        byte[] bytes = Files.readAllBytes(file);
+        return bytes.length > 0 && bytes[bytes.length - 1] != '\n';
     }
 
     /**
