@@ -47,6 +47,20 @@ class AchievementServiceTest {
                 ids(AchievementService.newlyEarned(catalog, ANY, Set.of("a"))));
     }
 
+    /** The first win earns First Blood; a second win, with it already unlocked, does not earn it again. */
+    @Test
+    void firstBloodIsNotEarnedTwice() {
+        // A win that earns nothing else, so the whole result can be compared.
+        RunSummary won = summary(Status.WON, 15, 15, 200, 0, 3, false);
+        List<String> firstWin = ids(AchievementService.newlyEarned(Achievements.all(),
+                context(won, run(Status.WON, 15, 20)), Set.of()));
+        assertEquals(List.of("first_blood"), firstWin);
+
+        List<String> secondWin = ids(AchievementService.newlyEarned(Achievements.all(),
+                context(won, run(Status.WON, 15, 20), run(Status.WON, 15, 20)), Set.copyOf(firstWin)));
+        assertEquals(List.of(), secondWin);
+    }
+
     /** Nothing is returned when the run earns nothing. */
     @Test
     void returnsEmptyWhenNothingNewIsEarned() {

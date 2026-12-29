@@ -3,6 +3,8 @@ package com.tomer.scoundrel.achievements;
 import com.tomer.scoundrel.model.Status;
 import com.tomer.scoundrel.runs.RunRecord;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.HashSet;
 import java.util.List;
@@ -50,18 +52,32 @@ class AchievementsCatalogTest {
         }
     }
 
-    /** First Blood is earned by the first win only: not by a later win, and never by a loss. */
+    /** First Blood is earned by a win and never by a loss, even one that follows a win. */
     @Test
-    void firstBloodOnTheFirstClearOnly() {
+    void firstBloodForAWinButNeverALoss() {
         RunSummary won = summary(Status.WON, 15, 15, 200, 0, 3, false);
         assertTrue(earns("first_blood", context(won, run(Status.WON, 15, 20))));
-        // A second win does not re-earn it.
-        assertFalse(earns("first_blood",
-                context(won, run(Status.WON, 10, 18), run(Status.WON, 15, 20))));
         // A loss never earns it, even with a prior win in the history.
         RunSummary lost = summary(Status.LOST, -30, 0, 100, 0, 1, false);
         assertFalse(earns("first_blood",
                 context(lost, run(Status.WON, 10, 18), run(Status.LOST, -30, 5))));
+    }
+
+    /** A first Standard win earns First Blood even after an earlier win in a mode that has no trophies. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"frail", "relentless"})
+    void firstBloodOnAStandardWinAfterAWinInAnotherMode(String otherMode) {
+        RunSummary won = summary(Status.WON, 15, 15, 200, 0, 3, false);
+        assertTrue(earns("first_blood",
+                context(won, run(otherMode, Status.WON, 10, 18), run(Status.WON, 15, 20))));
+    }
+
+    /** A later Standard win earns First Blood when the first win's unlock was never saved. */
+    @Test
+    void firstBloodOnALaterWinWhenTheFirstUnlockWasNotSaved() {
+        RunSummary won = summary(Status.WON, 15, 15, 200, 0, 3, false);
+        assertTrue(earns("first_blood",
+                context(won, run(Status.WON, 10, 18), run(Status.WON, 15, 20))));
     }
 
     /** Seasoned is earned at ten wins, not nine, and not by ten losses. */

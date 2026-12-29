@@ -28,7 +28,7 @@ public final class Achievements {
     private static final List<Achievement> CATALOG = List.of(
             new Achievement("first_blood", "First Blood",
                     "Clear the dungeon for the first time.", false,
-                    ctx -> ctx.run().outcome() == Status.WON && ctx.totals().wins() == 1),
+                    ctx -> ctx.run().outcome() == Status.WON),
             new Achievement("seasoned", "Seasoned",
                     "Clear the dungeon ten times.", false,
                     ctx -> ctx.totals().wins() >= SEASONED_WINS),
