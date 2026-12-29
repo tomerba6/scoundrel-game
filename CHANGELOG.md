@@ -7,8 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-One change a player can see: First Blood can no longer become impossible to unlock. Everything
-else below is for developers.
+Fixes a player can notice: First Blood can no longer become impossible to unlock, and a damaged
+save file no longer hides the whole history or loses the next run. Everything else below is for
+developers.
 
 ### Added
 - **Javadoc across both modules.** Every non-private class, constructor and method carries a doc
@@ -39,6 +40,13 @@ else below is for developers.
   run history, which holds every mode's runs, so a first win in Frail or Relentless, or one failed
   save of the unlock, ruled it out for good. Any Standard win now unlocks it if it is still
   locked, so a player who missed it gets it on their next one.
+- **One damaged byte hid the whole run history.** A byte that was not valid text made all of
+  `runs.log` unreadable, so the ledger came up empty, new runs were not saved and no trophy could
+  unlock. The same damage in `achievements.log` also stopped trophies unlocking. Only the damaged
+  line is skipped now, and the rest of the history comes back.
+- **A run or trophy saved after a cut-off line could be lost.** If damage or a crash took the line
+  break at the end of either file, the next save was joined onto the old line, and one of the two
+  was lost. Each save now starts on a line of its own.
 - **The README's coverage badge measured five of the six gated packages.** `audio` never reached
   the badge script's own copy of the list. `CoverageGateTest` now holds that copy to the gate.
 - **Three stale doc comments.** `TorchFlicker` linked to a class that no longer exists, `Embers`

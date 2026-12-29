@@ -22,6 +22,11 @@ import java.util.Set;
  */
 public final class AchievementStore {
 
+    // What decoding puts in place of a byte that is not valid UTF-8. A line holding one is
+    // skipped whole: with the damage in its id it would still parse, as an achievement that
+    // does not exist.
+    private static final char DAMAGED = '\uFFFD';
+
     private final Path file;
 
     /**
@@ -36,21 +41,33 @@ public final class AchievementStore {
     /**
      * Latches one achievement as a new line at the end, creating the file and its
      * directory on the first unlock. Appending an id that is already there is harmless:
-     * reading keeps the earliest.
+     * reading keeps the earliest. A file cut off partway through its last line gets a line
+     * break first, so the unlock is never joined onto the leftover.
      *
      * @param unlocked the achievement and when it was earned
-     * @throws UncheckedIOException if the directory or the line cannot be written
+     * @throws UncheckedIOException if the file cannot be read, or the directory or the line
+     *                              cannot be written
      */
     public void append(UnlockedAchievement unlocked) {
         try {
             if (file.getParent() != null) {
                 Files.createDirectories(file.getParent());
             }
-            Files.writeString(file, unlocked.toLine() + System.lineSeparator(),
+            String lead = endsMidLine() ? System.lineSeparator() : "";
+            Files.writeString(file, lead + unlocked.toLine() + System.lineSeparator(),
                     StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
             throw new UncheckedIOException("could not append achievement to " + file, e);
         }
+    }
+
+    // True when a crash or damage took the last line's break, so an append would join onto it.
+    private boolean endsMidLine() throws IOException {
+        if (!Files.exists(file)) {
+            return false;
+        }
+        byte[] bytes = Files.readAllBytes(file);
+        return bytes.length > 0 && bytes[bytes.length - 1] != '\n';
     }
 
     /**
@@ -77,7 +94,8 @@ public final class AchievementStore {
      * each (its earliest earn, since unlocks are appended as they are won); empty
      * when none exist.
      *
-     * @return an unmodifiable list in the order first written; unparseable lines are skipped
+     * @return an unmodifiable list in the order first written; damaged and unparseable lines are
+     *         skipped
      * @throws UncheckedIOException if the file exists but cannot be read
      */
     public List<UnlockedAchievement> readAll() {
@@ -86,8 +104,10 @@ public final class AchievementStore {
         }
         try {
             Map<String, UnlockedAchievement> byId = new LinkedHashMap<>();
-            for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-                if (!line.isBlank()) {
+            // Not readAllLines: one byte that is not valid UTF-8 would make it reject the whole file.
+            String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+            for (String line : text.lines().toList()) {
+                if (!line.isBlank() && line.indexOf(DAMAGED) < 0) {
                     UnlockedAchievement.parse(line)
                             .ifPresent(unlocked -> byId.putIfAbsent(unlocked.id(), unlocked));
                 }
