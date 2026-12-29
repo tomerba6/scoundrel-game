@@ -138,7 +138,7 @@ Read it before anything visual.
       don't trust a screenshot to prove it — see the fullscreen-capture traps in
       `.claude/skills/run-scoundrel/SKILL.md`.
   When a doc figure turns out to be stale, fix the doc in the same change rather than
-  working around it.
+  working around it. The exception is the README figures CI writes: leave those to CI.
 
 ## Game rules (the spec — implement exactly)
 
