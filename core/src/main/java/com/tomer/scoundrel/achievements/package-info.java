@@ -14,8 +14,8 @@
  *
  * <p>Only runs in a mode that
  * {@link com.tomer.scoundrel.rules.GameMode#tracksAchievements() tracks achievements}
- * (Standard) are evaluated, and the catalog's thresholds assume the standard
- * ruleset.
+ * (Standard) are evaluated or count toward a milestone, and the catalog's
+ * thresholds assume the standard ruleset.
  *
  * <p>Pure Java with no LibGDX, and gated by the coverage check. It reads the
  * engine's events and the {@code runs} history. The engine never imports it,

@@ -208,8 +208,9 @@ reader. Two decisions are locked here:
 
 - **Achievements are earned in Standard only.** Their thresholds are tuned to it —
   Untarnished ("finish at the full twenty") is unreachable at Frail's cap of 14.
-  Variants still record their runs; they just never unlock. The flag carries this,
-  so the rule is data rather than a condition buried in a screen.
+  Variants still record their runs; they just never unlock, and never count toward
+  a milestone (Seasoned, Monster Hunter). The flag carries this, so the rule is
+  data rather than a condition buried in a screen.
 - **"New best" is judged per mode**, via `HighScores.bestForRuleset(runs, id)`: a
   Frail 14 and a Standard 20 are not comparable, so the run-end panel's `NEW BEST`
   weighs a run only against its own mode's runs. THE LEDGER is not per mode — it is
@@ -248,7 +249,8 @@ final health, seconds, the bare-handed-kill facts, and whether any room was
 cleared unscathed) — richer than the persisted `RunRecord`. Each `Achievement`
 is data: an id, player-facing text, a hidden flag, and a rule over an
 `AchievementContext` (that summary plus the full run history, so milestone rules
-sum lifetime totals through `RunTotals`). `AchievementService.newlyEarned` is a
+sum lifetime totals through `RunTotals`, over the Standard runs in it).
+`AchievementService.newlyEarned` is a
 pure function returning the catalog entries now earned but not yet held; the only
 thing persisted is the *unlocked latch* — `AchievementStore` appends
 `~/.scoundrel/achievements.log` (id + earnedAt) in the same tolerant, versioned

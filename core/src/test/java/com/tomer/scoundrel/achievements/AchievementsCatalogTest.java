@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -90,7 +92,31 @@ class AchievementsCatalogTest {
         assertFalse(earns("seasoned", context(any, runsOf(10))));
     }
 
-    /** Monster Hunter is earned at a thousand monsters killed across all runs, not 999. */
+    /** Seasoned counts Standard wins only: wins in another mode, or in one the game no longer has, add nothing. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"frail", "relentless", "retired"})
+    void seasonedCountsOnlyStandardClears(String otherMode) {
+        RunSummary any = summary(Status.WON, 10, 10, 60, 0, 0, false);
+        List<RunRecord> history = new ArrayList<>(Collections.nCopies(9, run(otherMode, Status.WON, 10, 3)));
+        history.add(run(Status.WON, 10, 3));
+        assertFalse(earns("seasoned", new AchievementContext(any, history)));
+        // Nine more Standard wins make ten; the other mode's wins do not get in the way.
+        history.addAll(Collections.nCopies(9, run(Status.WON, 10, 3)));
+        assertTrue(earns("seasoned", new AchievementContext(any, history)));
+    }
+
+    /** Monster Hunter counts Standard kills only: kills in another mode, or in one the game no longer has, add nothing. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"frail", "relentless", "retired"})
+    void monsterHunterCountsOnlyStandardKills(String otherMode) {
+        RunSummary any = summary(Status.WON, 10, 10, 60, 0, 0, false);
+        assertFalse(earns("monster_hunter",
+                context(any, run(otherMode, Status.WON, 10, 1000), run(Status.WON, 10, 999))));
+        assertTrue(earns("monster_hunter",
+                context(any, run(otherMode, Status.WON, 10, 1000), run(Status.WON, 10, 1000))));
+    }
+
+    /** Monster Hunter is earned at a thousand monsters killed across all Standard runs, not 999. */
     @Test
     void monsterHunterAtAThousandLifetimeKills() {
         RunSummary any = summary(Status.WON, 10, 10, 60, 0, 0, false);

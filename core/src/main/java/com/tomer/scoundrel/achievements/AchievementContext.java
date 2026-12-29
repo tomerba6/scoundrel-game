@@ -1,5 +1,7 @@
 package com.tomer.scoundrel.achievements;
 
+import com.tomer.scoundrel.rules.GameMode;
+import com.tomer.scoundrel.rules.GameModes;
 import com.tomer.scoundrel.runs.RunRecord;
 import com.tomer.scoundrel.runs.RunTotals;
 
@@ -26,11 +28,17 @@ public record AchievementContext(RunSummary run, List<RunRecord> history) {
     }
 
     /**
-     * Lifetime sums over the whole history, for the milestone rules.
+     * Lifetime sums for the milestone rules, over the runs that count toward
+     * achievements: those in a mode that {@link GameMode#tracksAchievements() tracks them}.
+     * A run in a mode the game no longer has is left out.
      *
      * @return the totals, recomputed on every call
      */
     public RunTotals totals() {
-        return RunTotals.of(history);
+        return RunTotals.of(history.stream().filter(AchievementContext::counts).toList());
+    }
+
+    private static boolean counts(RunRecord run) {
+        return GameModes.byId(run.rulesetId()).map(GameMode::tracksAchievements).orElse(false);
     }
 }

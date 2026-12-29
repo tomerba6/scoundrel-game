@@ -7,9 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Fixes a player can notice: First Blood can no longer become impossible to unlock, and a damaged
-save file no longer hides the whole history or loses the next run. Everything else below is for
-developers.
+Fixes a player can notice: First Blood can no longer become impossible to unlock, a damaged save
+file no longer hides the whole history or loses the next run, and Seasoned and Monster Hunter
+count Standard runs only. Everything else below is for developers.
 
 ### Added
 - **Javadoc across both modules.** Every non-private class, constructor and method carries a doc
@@ -47,6 +47,10 @@ developers.
 - **A run or trophy saved after a cut-off line could be lost.** If damage or a crash took the line
   break at the end of either file, the next save was joined onto the old line, and one of the two
   was lost. Each save now starts on a line of its own.
+- **Seasoned and Monster Hunter counted runs from every mode.** Only Standard runs count toward
+  trophies, but Frail and Relentless wins and kills were added to these two. They now count
+  Standard runs only, and Monster Hunter's text says so. A trophy already won is kept, but
+  progress toward a locked one drops for anyone who played the other modes.
 - **The README's coverage badge measured five of the six gated packages.** `audio` never reached
   the badge script's own copy of the list. `CoverageGateTest` now holds that copy to the gate.
 - **Three stale doc comments.** `TorchFlicker` linked to a class that no longer exists, `Embers`

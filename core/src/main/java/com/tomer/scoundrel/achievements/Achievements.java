@@ -33,7 +33,7 @@ public final class Achievements {
                     "Clear the dungeon ten times.", false,
                     ctx -> ctx.totals().wins() >= SEASONED_WINS),
             new Achievement("monster_hunter", "Monster Hunter",
-                    "Defeat a thousand monsters across all your runs.", false,
+                    "Defeat a thousand monsters across your Standard runs.", false,
                     ctx -> ctx.totals().monstersDefeated() >= MONSTER_HUNTER_KILLS),
             new Achievement("giant_slayer", "Giant Slayer",
                     "Slay a King or Ace with your bare hands.", false,
