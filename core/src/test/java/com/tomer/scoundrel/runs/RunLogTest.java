@@ -3,8 +3,11 @@ package com.tomer.scoundrel.runs;
 import com.tomer.scoundrel.model.Status;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -67,6 +70,43 @@ class RunLogTest {
         assertEquals(List.of(good, alsoGood), new RunLog(file).readAll());
     }
 
+    /**
+     * A byte that is not valid text loses only the run on its own line, whether it
+     * lands in a number, in a mode name or in a key.
+     */
+    @ParameterizedTest(name = "after {0}")
+    @ValueSource(strings = {"score=", "ruleset=stan", "monst"})
+    void aDamagedByteLosesOnlyItsOwnLine(String before) throws Exception {
+        Path file = dir.resolve("runs.log");
+        RunRecord first = run(5, "2026-07-06T10:00:00Z");
+        RunRecord last = run(9, "2026-07-06T12:00:00Z");
+        writeWithADamagedMiddle(file, first, run(7, "2026-07-06T11:00:00Z"), last, before);
+        assertEquals(List.of(first, last), new RunLog(file).readAll());
+    }
+
+    /** A run finished after the file was damaged is saved and reads back with the intact ones. */
+    @Test
+    void aRunAppendedToADamagedLogReadsBack() throws Exception {
+        Path file = dir.resolve("runs.log");
+        RunRecord first = run(5, "2026-07-06T10:00:00Z");
+        RunRecord last = run(9, "2026-07-06T12:00:00Z");
+        writeWithADamagedMiddle(file, first, run(7, "2026-07-06T11:00:00Z"), last, "score=");
+        RunLog log = new RunLog(file);
+        RunRecord added = run(20, "2026-07-06T13:00:00Z");
+        log.append(added);
+        assertEquals(List.of(first, last, added), log.readAll());
+    }
+
+    // Three runs, one per line; in the middle one, the byte after `before` is not valid UTF-8.
+    private static void writeWithADamagedMiddle(Path file, RunRecord first, RunRecord middle,
+                                                RunRecord last, String before) throws Exception {
+        String head = first.toLine() + "\n";
+        String line = middle.toLine();
+        byte[] bytes = (head + line + "\n" + last.toLine() + "\n").getBytes(StandardCharsets.UTF_8);
+        bytes[head.length() + line.indexOf(before) + before.length()] = (byte) 0xFF;
+        Files.write(file, bytes);
+    }
+
     /** Appending where the directory cannot be created throws UncheckedIOException. */
     @Test
     void unwritableLocationThrowsUncheckedIOExceptionForTheCallerToHandle() throws Exception {
@@ -90,7 +130,7 @@ class RunLogTest {
     /** Reading a path that cannot be read, here a directory, throws UncheckedIOException. */
     @Test
     void readingAnUnreadablePathThrowsUncheckedIOException() throws Exception {
-        // The "log" path is actually a directory, so readAllLines cannot read it.
+        // The "log" path is actually a directory, so it cannot be read as a file.
         Path asDir = dir.resolve("runs.log");
         Files.createDirectory(asDir);
         assertThrows(UncheckedIOException.class, () -> new RunLog(asDir).readAll());

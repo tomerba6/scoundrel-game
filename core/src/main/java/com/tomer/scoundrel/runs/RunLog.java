@@ -19,6 +19,10 @@ import java.util.List;
  */
 public final class RunLog {
 
+    // What decoding puts in place of a byte that is not valid UTF-8. A line holding one is
+    // skipped whole: it could still parse, with a counter read as 0 or a mode that never existed.
+    private static final char DAMAGED = '\uFFFD';
+
     private final Path file;
 
     /**
@@ -71,7 +75,7 @@ public final class RunLog {
     /**
      * All parseable runs in file order; empty when no history exists yet.
      *
-     * @return an unmodifiable list, oldest first; blank and unparseable lines are skipped
+     * @return an unmodifiable list, oldest first; blank, damaged and unparseable lines are skipped
      * @throws UncheckedIOException if the file exists but cannot be read
      */
     public List<RunRecord> readAll() {
@@ -80,8 +84,10 @@ public final class RunLog {
         }
         try {
             List<RunRecord> records = new ArrayList<>();
-            for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-                if (!line.isBlank()) {
+            // Not readAllLines: one byte that is not valid UTF-8 would make it reject the whole file.
+            String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+            for (String line : text.lines().toList()) {
+                if (!line.isBlank() && line.indexOf(DAMAGED) < 0) {
                     RunRecord.parse(line).ifPresent(records::add);
                 }
             }

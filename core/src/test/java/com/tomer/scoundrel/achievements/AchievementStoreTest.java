@@ -2,8 +2,11 @@ package com.tomer.scoundrel.achievements;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -81,6 +84,46 @@ class AchievementStoreTest {
         assertEquals(List.of(good, alsoGood), new AchievementStore(file).readAll());
     }
 
+    /**
+     * A byte that is not valid text loses only the unlock on its own line, whether
+     * it lands in the id, in a key or in the date.
+     */
+    @ParameterizedTest(name = "after {0}")
+    @ValueSource(strings = {"id=giant", "ear", "earned=2026"})
+    void aDamagedByteLosesOnlyItsOwnLine(String before) throws Exception {
+        Path file = dir.resolve("achievements.log");
+        UnlockedAchievement first = unlock("first_blood", "2026-07-10T10:00:00Z");
+        UnlockedAchievement last = unlock("speedrunner", "2026-07-10T10:02:00Z");
+        writeWithADamagedMiddle(file, first, unlock("giant_slayer", "2026-07-10T10:01:00Z"), last, before);
+        AchievementStore store = new AchievementStore(file);
+        assertEquals(List.of(first, last), store.readAll());
+        assertEquals(Set.of("first_blood", "speedrunner"), store.unlockedIds());
+    }
+
+    /** An unlock whose line was damaged can be earned again, and reads back with the intact ones. */
+    @Test
+    void anUnlockAppendedToADamagedStoreReadsBack() throws Exception {
+        Path file = dir.resolve("achievements.log");
+        UnlockedAchievement first = unlock("first_blood", "2026-07-10T10:00:00Z");
+        UnlockedAchievement last = unlock("speedrunner", "2026-07-10T10:02:00Z");
+        writeWithADamagedMiddle(file, first, unlock("giant_slayer", "2026-07-10T10:01:00Z"), last, "id=giant");
+        AchievementStore store = new AchievementStore(file);
+        UnlockedAchievement again = unlock("giant_slayer", "2026-07-11T10:00:00Z");
+        store.append(again);
+        assertEquals(List.of(first, last, again), store.readAll());
+    }
+
+    // Three unlocks, one per line; in the middle one, the byte after `before` is not valid UTF-8.
+    private static void writeWithADamagedMiddle(Path file, UnlockedAchievement first,
+                                                UnlockedAchievement middle, UnlockedAchievement last,
+                                                String before) throws Exception {
+        String head = first.toLine() + "\n";
+        String line = middle.toLine();
+        byte[] bytes = (head + line + "\n" + last.toLine() + "\n").getBytes(StandardCharsets.UTF_8);
+        bytes[head.length() + line.indexOf(before) + before.length()] = (byte) 0xFF;
+        Files.write(file, bytes);
+    }
+
     /** Appending where the directory cannot be created throws UncheckedIOException. */
     @Test
     void unwritableLocationThrowsUncheckedIOExceptionForTheCallerToHandle() throws Exception {
@@ -94,7 +137,7 @@ class AchievementStoreTest {
     /** Reading a path that cannot be read, here a directory, throws UncheckedIOException. */
     @Test
     void readingAnUnreadablePathThrowsUncheckedIOException() throws Exception {
-        // The store path is actually a directory, so readAllLines cannot read it.
+        // The store path is actually a directory, so it cannot be read as a file.
         Path asDir = dir.resolve("achievements.log");
         Files.createDirectory(asDir);
         assertThrows(UncheckedIOException.class, () -> new AchievementStore(asDir).readAll());

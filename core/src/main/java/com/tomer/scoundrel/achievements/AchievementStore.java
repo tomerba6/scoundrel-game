@@ -22,6 +22,11 @@ import java.util.Set;
  */
 public final class AchievementStore {
 
+    // What decoding puts in place of a byte that is not valid UTF-8. A line holding one is
+    // skipped whole: with the damage in its id it would still parse, as an achievement that
+    // does not exist.
+    private static final char DAMAGED = '\uFFFD';
+
     private final Path file;
 
     /**
@@ -77,7 +82,8 @@ public final class AchievementStore {
      * each (its earliest earn, since unlocks are appended as they are won); empty
      * when none exist.
      *
-     * @return an unmodifiable list in the order first written; unparseable lines are skipped
+     * @return an unmodifiable list in the order first written; damaged and unparseable lines are
+     *         skipped
      * @throws UncheckedIOException if the file exists but cannot be read
      */
     public List<UnlockedAchievement> readAll() {
@@ -86,8 +92,10 @@ public final class AchievementStore {
         }
         try {
             Map<String, UnlockedAchievement> byId = new LinkedHashMap<>();
-            for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-                if (!line.isBlank()) {
+            // Not readAllLines: one byte that is not valid UTF-8 would make it reject the whole file.
+            String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+            for (String line : text.lines().toList()) {
+                if (!line.isBlank() && line.indexOf(DAMAGED) < 0) {
                     UnlockedAchievement.parse(line)
                             .ifPresent(unlocked -> byId.putIfAbsent(unlocked.id(), unlocked));
                 }
