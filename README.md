@@ -228,15 +228,15 @@ gate of **90% line / 75% branch on every pure package**: the build fails below i
 
 <!-- figures:start (written by .github/scripts/readme_figures.py, don't edit) -->
 
-**796 tests**, and **99.2% line coverage** of the gated packages together.
+**812 tests**, and **99.2% line coverage** of the gated packages together.
 
 | Package | Line | Branch |
 |---|---|---|
-| `achievements` | 98.3% | 97.5% |
+| `achievements` | 98.4% | 96.6% |
 | `audio` | 100.0% | 99.4% |
 | `model` | 100.0% | 100.0% |
 | `rules` | 99.1% | 93.1% |
-| `runs` | 98.7% | 96.3% |
+| `runs` | 98.7% | 95.3% |
 | `tutorial` | 97.5% | 86.4% |
 | `screens`: 46 classes without libGDX | 97.0% | 93.4% |
 | `screens`: 21 classes that need libGDX | 0.2% | 0.0% |
