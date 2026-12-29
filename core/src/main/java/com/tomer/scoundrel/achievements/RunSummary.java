@@ -12,7 +12,7 @@ import com.tomer.scoundrel.model.Status;
  * @param outcome               {@link Status#WON} or {@link Status#LOST}
  * @param score                 the final score, as the engine computed it
  * @param finalHealth           health after the last move; zero or below on a loss
- * @param seconds               wall-clock length of the run, from the run timer
+ * @param seconds               length of the run, from the run timer
  * @param highestBarehandedKill the highest monster value killed barehanded (2–14), 0 if none
  * @param barehandedKillCount   monsters killed barehanded, 0 or more
  * @param flawlessRoom          true if some full turn killed at least one monster and took

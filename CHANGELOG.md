@@ -8,8 +8,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 Fixes a player can notice: First Blood can no longer become impossible to unlock, a damaged save
-file no longer hides the whole history or loses the next run, and Seasoned and Monster Hunter
-count Standard runs only. Everything else below is for developers.
+file no longer hides the whole history or loses the next run, Seasoned and Monster Hunter count
+Standard runs only, and changing the computer's clock no longer changes a run's time. Everything
+else below is for developers.
 
 ### Added
 - **Javadoc across both modules.** Every non-private class, constructor and method carries a doc
@@ -51,6 +52,10 @@ count Standard runs only. Everything else below is for developers.
   trophies, but Frail and Relentless wins and kills were added to these two. They now count
   Standard runs only, and Monster Hunter's text says so. A trophy already won is kept, but
   progress toward a locked one drops for anyone who played the other modes.
+- **Changing the computer's clock during a run changed its time.** Set back, a run could be saved
+  with a negative time and win Speedrunner; set forward, it looked longer than it was. Runs are
+  now timed by a counter that ignores the clock. On a Mac, that counter also leaves out any time
+  the computer spends asleep during a run.
 - **The README's coverage badge measured five of the six gated packages.** `audio` never reached
   the badge script's own copy of the list. `CoverageGateTest` now holds that copy to the gate.
 - **Three stale doc comments.** `TorchFlicker` linked to a class that no longer exists, `Embers`

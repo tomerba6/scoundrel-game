@@ -21,7 +21,9 @@ import java.util.Optional;
  * @param outcome          {@link Status#WON} or {@link Status#LOST}, never in progress
  * @param score            the final score; zero or negative for a loss
  * @param endedAt          when the game ended, as an instant (UTC in the file)
- * @param seconds          wall-clock seconds from the first deal to the end, 0 or more
+ * @param seconds          seconds from the first deal to the end, from the run timer; 0 or more,
+ *                         though version 2.2.0 and earlier could save a negative one when the
+ *                         computer's clock was set back during the run
  * @param monstersDefeated monsters fought, barehanded or with a weapon
  * @param damageTaken      total health lost to monsters
  * @param healthHealed     total health restored, after the cap

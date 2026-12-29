@@ -7,10 +7,6 @@ import com.tomer.scoundrel.model.Status;
 import com.tomer.scoundrel.rules.GameEvent;
 import com.tomer.scoundrel.rules.MoveResult;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.List;
 
 /** Minimal fixtures: the recorder only reads events, so one dummy state serves all. */
@@ -63,32 +59,5 @@ final class RunsTestData {
      */
     static Card potion(int value) {
         return new Card(value + "H", CardType.POTION, value);
-    }
-
-    /**
-     * A clock that returns the given instants in order (last one repeats).
-     *
-     * @param instants the instants to return, in order; at least one
-     * @return a UTC clock that returns each in turn, then the last forever
-     */
-    static Clock sequenceClock(Instant... instants) {
-        return new Clock() {
-            private int next;
-
-            @Override
-            public Instant instant() {
-                return instants[Math.min(next++, instants.length - 1)];
-            }
-
-            @Override
-            public ZoneId getZone() {
-                return ZoneOffset.UTC;
-            }
-
-            @Override
-            public Clock withZone(ZoneId zone) {
-                return this;
-            }
-        };
     }
 }

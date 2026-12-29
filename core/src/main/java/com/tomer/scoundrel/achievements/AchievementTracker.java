@@ -102,7 +102,7 @@ public final class AchievementTracker {
     /**
      * Only valid once the observed game has ended; {@code seconds} comes from the run timer.
      *
-     * @param seconds the run's wall-clock length, as the run recorder measured it
+     * @param seconds the run's length, as the run recorder measured it
      * @return the facts the achievement rules test
      * @throws IllegalStateException if no win or loss has been observed yet
      */

@@ -5,21 +5,22 @@ import com.tomer.scoundrel.rules.GameEvent;
 import com.tomer.scoundrel.rules.MoveResult;
 
 import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 
 /**
  * Observes one game from outside the engine — nothing is pushed; the caller
  * feeds it every {@link MoveResult} — and produces the {@link RunRecord}
- * once the game ends. Pure Java; the injected {@link Clock} keeps
- * timestamps and duration testable.
+ * once the game ends. Pure Java; the injected {@link Clock} and elapsed-time
+ * counter keep the end time and the length testable.
  */
 public final class RunRecorder {
 
     private final Long seed;
     private final String rulesetId;
     private final Clock clock;
-    private final Instant startedAt;
+    private final LongSupplier nanos;
+    private final long startNanos;
 
     private int monstersDefeated;
     private int damageTaken;
@@ -33,19 +34,23 @@ public final class RunRecorder {
 
     /**
      * Seed may be null for games started from an explicit dungeon order. The run's
-     * clock starts now, so create it as the game is dealt.
+     * timer starts now, so create it as the game is dealt.
      *
      * @param seed      the seed the game was shuffled from, or null
      * @param rulesetId the {@link com.tomer.scoundrel.rules.GameMode#id() mode id}, copied into
      *                  the record; non-blank, no whitespace
-     * @param clock     where the start, end and elapsed time are read from; the game passes
-     *                  {@link Clock#systemUTC()}, tests a fixed or stepped clock
+     * @param clock     the date and time the run ended is read from; the game passes
+     *                  {@link Clock#systemUTC()}
+     * @param nanos     what times the run: a counter in nanoseconds that setting the
+     *                  computer's clock does not move; the game passes
+     *                  {@link System#nanoTime()}
      */
-    public RunRecorder(Long seed, String rulesetId, Clock clock) {
+    public RunRecorder(Long seed, String rulesetId, Clock clock, LongSupplier nanos) {
         this.seed = seed;
         this.rulesetId = rulesetId;
         this.clock = clock;
-        this.startedAt = clock.instant();
+        this.nanos = nanos;
+        this.startNanos = nanos.getAsLong();
     }
 
     /**
@@ -91,14 +96,16 @@ public final class RunRecorder {
     }
 
     /**
-     * Wall-clock seconds since the run began — drives the live HUD timer. Reads
-     * the same injected clock as {@link #toRecord}, so it agrees with the
-     * persisted {@link RunRecord#seconds()}.
+     * Seconds since the run began — drives the live HUD timer. {@link #toRecord}
+     * times the run with it too, so it agrees with the persisted
+     * {@link RunRecord#seconds()}. Setting the computer's clock does not change it.
+     * Time the computer spends asleep counts on Windows but not on a Mac, where
+     * {@link System#nanoTime()} pauses.
      *
      * @return whole seconds elapsed, rounded down; still counting after the game ends
      */
     public long elapsedSeconds() {
-        return Duration.between(startedAt, clock.instant()).getSeconds();
+        return TimeUnit.NANOSECONDS.toSeconds(nanos.getAsLong() - startNanos);
     }
 
     /**
@@ -111,9 +118,7 @@ public final class RunRecorder {
         if (!isFinished()) {
             throw new IllegalStateException("the run has not ended yet");
         }
-        Instant ended = clock.instant();
-        return new RunRecord(seed, rulesetId, outcome, score, ended,
-                Duration.between(startedAt, ended).getSeconds(),
+        return new RunRecord(seed, rulesetId, outcome, score, clock.instant(), elapsedSeconds(),
                 monstersDefeated, damageTaken, healthHealed,
                 potionsDrunk, potionsWasted, weaponsEquipped, roomsAvoided);
     }
