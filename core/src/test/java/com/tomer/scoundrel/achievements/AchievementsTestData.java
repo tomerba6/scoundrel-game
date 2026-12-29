@@ -123,7 +123,22 @@ final class AchievementsTestData {
      * @throws IllegalArgumentException if the outcome is IN_PROGRESS
      */
     static RunRecord run(Status outcome, int score, int monsters) {
-        return new RunRecord(1L, "standard", outcome, score,
+        return run("standard", outcome, score, monsters);
+    }
+
+    /**
+     * A finished run for the history in a given mode, its other counters zero.
+     *
+     * @param mode     the id of the mode it was played in, as in {@code "frail"}
+     * @param outcome  WON or LOST
+     * @param score    its score
+     * @param monsters monsters defeated in it
+     * @return the record
+     * @throws IllegalArgumentException if the outcome is IN_PROGRESS, or the mode is null, blank
+     *                                  or holds whitespace
+     */
+    static RunRecord run(String mode, Status outcome, int score, int monsters) {
+        return new RunRecord(1L, mode, outcome, score,
                 Instant.parse("2026-07-06T10:00:00Z"), 120,
                 monsters, 0, 0, 0, 0, 0, 0);
     }

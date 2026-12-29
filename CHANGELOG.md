@@ -7,8 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Nothing a player sees has changed yet: the game is built from the same code as 2.2.0, with
-documentation added and one unused constant removed. Everything below is for developers.
+One change a player can see: First Blood can no longer become impossible to unlock. Everything
+else below is for developers.
 
 ### Added
 - **Javadoc across both modules.** Every non-private class, constructor and method carries a doc
@@ -35,6 +35,10 @@ documentation added and one unused constant removed. Everything below is for dev
   `screens/package-info.java` says once where the layout numbers and colours come from.
 
 ### Fixed
+- **First Blood could become impossible to unlock.** It needed the win to be the only one in the
+  run history, which holds every mode's runs, so a first win in Frail or Relentless, or one failed
+  save of the unlock, ruled it out for good. Any Standard win now unlocks it if it is still
+  locked, so a player who missed it gets it on their next one.
 - **The README's coverage badge measured five of the six gated packages.** `audio` never reached
   the badge script's own copy of the list. `CoverageGateTest` now holds that copy to the gate.
 - **Three stale doc comments.** `TorchFlicker` linked to a class that no longer exists, `Embers`
