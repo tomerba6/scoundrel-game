@@ -228,7 +228,7 @@ gate of **90% line / 75% branch on every pure package**: the build fails below i
 
 <!-- figures:start (written by .github/scripts/readme_figures.py, don't edit) -->
 
-**792 tests**, and **99.2% line coverage** of the gated packages together.
+**796 tests**, and **99.2% line coverage** of the gated packages together.
 
 | Package | Line | Branch |
 |---|---|---|
