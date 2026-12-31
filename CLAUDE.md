@@ -39,6 +39,9 @@ A desktop implementation of **Scoundrel**, a single-player roguelike card game, 
   `release.yml`, which publishes. If the newest commit on `main` is the bot's README commit, CI
   doesn't run on it: check the commit just before it, then tag the bot's. A fix on `main` reaches
   no downloader until it is released.
+- Before tagging, compare every README picture with the same screen in the packaged build, and
+  retake any that differ. After the release, search Claude's project notes for "unmerged" and
+  "unreleased", and update any that describe what just shipped.
 
 ## Architecture — these are hard rules
 - **All game logic lives in the `core` module.** `lwjgl3` is a thin launcher only.
